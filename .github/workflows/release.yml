@@ -66,7 +66,7 @@ jobs:
           ZIP="${{ steps.pkg.outputs.zip }}"
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${ZIP}" --clobber
-            gh release edit "${TAG}" --title "JimJimGear ${TAG}" --notes-file release_notes.md
+            gh release edit "${TAG}" --draft=false --title "JimJimGear ${TAG}" --notes-file release_notes.md
           else
             gh release create "${TAG}" "${ZIP}" --title "JimJimGear ${TAG}" --notes-file release_notes.md
           fi
