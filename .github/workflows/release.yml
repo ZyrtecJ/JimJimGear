@@ -1,0 +1,120 @@
+name: Release Addon
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag and build WoW addon zip
+        id: pkg
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          ZIP="JimJimGear-${TAG}.zip"
+          echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
+
+          # Verify tag exists
+          git rev-parse "${TAG}" >/dev/null
+
+          # Build clean addon archive with JimJimGear/ root folder (honors .gitattributes export-ignore)
+          git archive --format=zip --prefix="JimJimGear/" -o "${ZIP}" "${TAG}"
+          ls -lh "${ZIP}"
+
+      - name: Extract release notes from CHANGELOG.md
+        shell: bash
+        run: |
+          TAG="${{ steps.pkg.outputs.tag }}"
+          awk -v tag="$TAG" '
+            $0 ~ "^## " tag "([^0-9.]|$)" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            cp CHANGELOG.md release_notes.md
+          fi
+          cat release_notes.md
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${{ steps.pkg.outputs.tag }}"
+          ZIP="${{ steps.pkg.outputs.zip }}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ZIP}" --clobber
+            gh release edit "${TAG}" --title "JimJimGear ${TAG}" --notes-file release_notes.md
+          else
+            gh release create "${TAG}" "${ZIP}" --title "JimJimGear ${TAG}" --notes-file release_notes.md
+          fi
+
+      - name: Announce release on Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL_JK || secrets.DISCORD_WEBHOOK_URL }}
+        shell: bash
+        run: |
+          if [ -z "${DISCORD_WEBHOOK_URL}" ]; then
+            echo "No DISCORD_WEBHOOK_URL_JK or DISCORD_WEBHOOK_URL secret set; skipping Discord announcement."
+            exit 0
+          fi
+
+          TAG="${{ steps.pkg.outputs.tag }}"
+          ZIP="${{ steps.pkg.outputs.zip }}"
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ZIP}"
+          TIMESTAMP="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+          NOTES="$(head -c 3800 release_notes.md)"
+          if [ "$(wc -c < release_notes.md)" -gt 3800 ]; then
+            NOTES="${NOTES}..."
+          fi
+
+          PAYLOAD="$(jq -n \
+            --arg title "JimJimGear ${TAG} Released!" \
+            --arg url "${RELEASE_URL}" \
+            --arg desc "${NOTES}" \
+            --arg download "[${ZIP}](${DOWNLOAD_URL})" \
+            --arg ts "${TIMESTAMP}" \
+            '{
+              username: "JimJimGear Releases",
+              allowed_mentions: { parse: [] },
+              embeds: [{
+                title: $title,
+                url: $url,
+                description: $desc,
+                color: 15122514,
+                fields: [
+                  { name: "Direct Download", value: $download, inline: false },
+                  { name: "How to Update", value: ("Click **Update** in **WoWUp**, or view the release on [GitHub](" + $url + ")."), inline: false },
+                  { name: "Client", value: "WoW Forever (16001)", inline: true }
+                ],
+                footer: { text: "JimJimGear • WoW Forever" },
+                timestamp: $ts
+              }]
+            }')"
+
+          curl --fail-with-body -sS -H "Content-Type: application/json" -d "${PAYLOAD}" "${DISCORD_WEBHOOK_URL}"
+          echo "Discord release announcement sent."

@@ -1,0 +1,18 @@
+## Interface: 16001
+## AllowLoadGameType: camelot
+## Title: JimJimGear
+## Notes: Smart gear upgrade evaluation, PvE/PvP stat weights, automatic equipping, and loot/vendor helpers for World of Warcraft: Forever
+## Author: JimJim
+## Version: v1.0.0
+## Category: Equipment
+## X-Category: Inventory & Gear
+## X-Flavor: Forever
+## X-Website: https://github.com/ZyrtecJ/JimJimGear
+## OptionalDeps: Pawn, AtlasLoot, AtlasLootClassic
+## SavedVariablesPerCharacter: JimJimGearDB
+
+TaintLess.xml
+localization.core.lua
+localization.ru.lua
+localization.de.lua
+JimJimGear.lua
