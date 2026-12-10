@@ -25,16 +25,14 @@ A smart gear upgrade evaluation, automatic equipping, loot-rolling, and vendor q
   - Ignores other players' loot and roll chatter in `CHAT_MSG_LOOT` instead of scanning bags on every party/raid loot message.
   - Normalizes `%` and Rating tooltip lines onto the same scale.
 
-- **Quality-of-Life Automation (All Optional)**
-  - Automatic gear equipping (with out-of-combat queueing, BoE bind confirmation controls, and gear slot locking).
-  - Group loot rolling with functional 1H-vs-2H filtering (`Never auto-need` option included).
-  - Automatic grey-item selling (with exclusions, Shift-to-skip, and upgrade protection) and vendor/guild repairing.
-  - Optional quest auto-accept / auto-turn-in and party invite auto-accept.
+- **Comparison-First Safe Defaults (Automation Opt-In)**
+  - Out of the box, **only** gear comparison tooltips (`Show score`, `Show won't-equip reasons`, `Always show score comparisons`) and chat upgrade / loot-roll suggestions are enabled.
+  - All automation—auto-equip, auto-rolling, auto-confirm soul-binding, grey selling, repairing, quest automation, and party invites—starts **OFF** and can be enabled individually in `/jjg`.
   - Completely isolated `JimJimGearDB` per-character SavedVariables and `JimJimGear*` globals/frames.
 
 ## Installation
 
-1. Download the latest `JimJimGear-v1.0.0.zip` from the [Releases](https://github.com/ZyrtecJ/JimJimGear/releases) page (or install via WoWUp using this repository URL).
+1. Download the latest `JimJimGear-v1.0.1.zip` from the [Releases](https://github.com/ZyrtecJ/JimJimGear/releases) page (or install via WoWUp using this repository URL).
 2. Extract the **`JimJimGear`** folder into your WoW Forever AddOns directory:
    ```text
    <World of Warcraft>\_forever_\Interface\AddOns\JimJimGear\

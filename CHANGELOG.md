@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1 (2026-12-09)
+
+- **Safe Comparison-First Defaults**: Turned **OFF** all non-comparison automation by default (`Automatically equip gear`, `Automatically roll on greens and BoP blues`, `Roll on non-gear loot`, `Automatically confirm soul-binding`, `Lock specified gear slots`, and all quest/vendor/party automation).
+- **Tooltips & Upgrade Suggestions ON by Default**: Enabled `Show JimJimGear score in item tooltips`, `Show won't-equip reasons in item tooltips`, `Always show score comparisons in tooltips`, and chat upgrade/loot-roll suggestions (`AllowedVerbosity = 1`) out of the box, with a one-time migration for existing `v1.0.0` profiles.
+- **Safety Fix for Loot Roll Confirmations**: Guarded `CONFIRM_LOOT_ROLL` / `CONFIRM_DISENCHANT_ROLL` so JimJimGear never auto-confirms BoP loot or disenchant roll popups unless automatic loot rolling is enabled.
+
 ## v1.0.0 (2026-12-09)
 
 - Initial release of **JimJimGear** for **World of Warcraft: Forever** (`Interface: 16001` / `camelot`), rebranded with isolated `JimJimGearDB` per-character SavedVariables, `JimJimGear*` globals/frames, and `/jjg`, `/jjgear`, and `/jimjimgear` slash commands.

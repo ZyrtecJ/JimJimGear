@@ -3316,14 +3316,16 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 	if event == "PLAYER_ENTERING_WORLD" then
 
 		--default values for variables saved between sessions
+		--everything outside gear comparison, tooltips, and upgrade suggestions is OFF by default
 		JimJimGearDBDefaults = {
-			Enabled = true,
-			AutoLootRoll = true,
+			DefaultsVersion = 2,
+			Enabled = false,
+			AutoLootRoll = false,
 			AutoRollOnBoEBlues = false,
 			AutoRollOnEpics = false,
-			RollOnNonGearLoot = not IS_WOW_FOREVER, --off on WoW Forever: leave non-gear loot rolls to the player
+			RollOnNonGearLoot = false,
 			NeverAutoNeed = false,
-			AutoConfirmBinding = true,
+			AutoConfirmBinding = false,
 			AutoConfirmBindingBlues = false,
 			AutoConfirmBindingEpics = false,
 			AutoAcceptQuests = false,
@@ -3331,27 +3333,52 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 			AutoCompleteItemQuests = false,
 			AutoAcceptPartyInvitations = false,
 			ScoreInTooltips = true,
-			ReasonsInTooltips = false,
+			ReasonsInTooltips = true,
 			AlwaysCompareGear = GetCVarBool("alwaysCompareItems"),
-			AlwaysShowScoreComparisons = false,
+			AlwaysShowScoreComparisons = true,
 			AutoSellGreys = false,
 			SellGreysExclusions = "",
-			KeepKeeperTahultPetItems = true,
+			KeepKeeperTahultPetItems = false,
 			KeepUnboundGreyGear = false,
 			AutoRepair = false,
 			Override = false,
 			OverrideSpec = JimJimGearGetDefaultOverrideSpec(),
 			PvPMode = false,
-			UsePawn = not IS_WOW_FOREVER, --JimJimGear built-in weights are deprecated.  We're using Pawn mainly now, so default true.  Pawn has no WoW Forever scales yet, so Forever uses the built-in class profiles.
+			UsePawn = false,
 			OverridePawnScale = false,
 			PawnScale = "",
 			DebugInfoInTooltips = false,
 			AllowedVerbosity = 1,
-			LockGearSlots = true,
+			LockGearSlots = false,
 			LockedGearSlots = JimJimGearGetDefaultLockedGearSlots()
 		}
 
+		local needsDefaultsMigration = (JimJimGearDB ~= nil) and (next(JimJimGearDB) ~= nil) and (JimJimGearDB.DefaultsVersion == nil)
 		JimJimGearInitializeDB(JimJimGearDBDefaults)
+		if needsDefaultsMigration then
+			-- One-time migration from v1.0.0: switch non-comparison automation off by default and enable full tooltip comparisons
+			JimJimGearDB.Enabled = false
+			JimJimGearDB.AutoLootRoll = false
+			JimJimGearDB.AutoRollOnBoEBlues = false
+			JimJimGearDB.AutoRollOnEpics = false
+			JimJimGearDB.RollOnNonGearLoot = false
+			JimJimGearDB.AutoConfirmBinding = false
+			JimJimGearDB.AutoConfirmBindingBlues = false
+			JimJimGearDB.AutoConfirmBindingEpics = false
+			JimJimGearDB.AutoAcceptQuests = false
+			JimJimGearDB.AutoCompleteNonItemQuests = false
+			JimJimGearDB.AutoCompleteItemQuests = false
+			JimJimGearDB.AutoAcceptPartyInvitations = false
+			JimJimGearDB.AutoSellGreys = false
+			JimJimGearDB.KeepKeeperTahultPetItems = false
+			JimJimGearDB.AutoRepair = false
+			JimJimGearDB.LockGearSlots = false
+			JimJimGearDB.ScoreInTooltips = true
+			JimJimGearDB.ReasonsInTooltips = true
+			JimJimGearDB.AlwaysShowScoreComparisons = true
+			JimJimGearDB.AllowedVerbosity = JimJimGearDB.AllowedVerbosity or 1
+			JimJimGearDB.DefaultsVersion = 2
+		end
 		JimJimGearFixLockedGearSlots()
 
 		--initialize options menu variables
@@ -3561,7 +3588,7 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 				["cliTrue"] = { "enable", "on", "start" },
 				["cliFalse"] = { "disable", "off", "stop" },
 				["label"] = L["Always show score comparisons in tooltips"],
-				["description"] = L["Always show score comparisons in the item tooltip, even when also showing the comparison tooltip.  If this is enabled, only the score for the current item will be shown in the tooltip."],
+				["description"] = L["Always show score comparisons in the item tooltip, even when also showing the comparison tooltip.  If this is disabled, only the score for the current item will be shown in the tooltip."],
 				["toggleDescriptionTrue"] = L["Always show score comparisons in gear tooltips is now enabled."],
 				["toggleDescriptionFalse"] = L["Always show score comparisons in gear tooltips is now disabled."]
 			},
@@ -4125,7 +4152,9 @@ JimJimGearFrame:SetScript("OnEvent", function (this, event, arg1, arg2, arg3, ar
 		local link = GetLootRollItemLink(arg1)
 		JimJimGearHandleLootRoll(link, arg1)
 	elseif event == "CONFIRM_LOOT_ROLL" or event == "CONFIRM_DISENCHANT_ROLL" then
-		ConfirmLootRoll(arg1, arg2)
+		if JimJimGearDB.AutoLootRoll or JimJimGearDB.AutoRollOnBoEBlues or JimJimGearDB.AutoRollOnEpics then
+			ConfirmLootRoll(arg1, arg2)
+		end
 	elseif event == "CHAT_MSG_LOOT" then --when receiving a new item
 		--ignore loot events sent for other players (arg12 is the sender's GUID when present)
 		if arg12 and arg12 ~= "" and (not (issecretvalue and issecretvalue(arg12))) and arg12 ~= UnitGUID("player") then
