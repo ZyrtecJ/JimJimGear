@@ -1,0 +1,86 @@
+name: Update WoW Forever BiS Lists
+
+on:
+  schedule:
+    # Check wowtbc.gg every Monday at 12:00 UTC
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-bis:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      new_tag: ${{ steps.commit.outputs.new_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch latest WoW Forever BiS lists from wowtbc.gg
+        run: python3 tools/update_bis.py
+
+      - name: Commit, bump patch version, and tag if BiS lists changed
+        id: commit
+        shell: bash
+        run: |
+          if git diff --quiet -- BisData.lua; then
+            echo "BiS lists are already up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Compute next patch version from JimJimGear.toc (e.g. v1.1.0 -> v1.1.1)
+          CUR_VER="$(grep -E '^## Version:' JimJimGear.toc | head -n1 | sed -E 's/^## Version:[[:space:]]*//')"
+          CUR_VER="${CUR_VER#v}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "${CUR_VER:-1.0.0}"
+          MAJOR="${MAJOR:-1}"
+          MINOR="${MINOR:-0}"
+          PATCH="$(( ${PATCH:-0} + 1 ))"
+          NEW_TAG="v${MAJOR}.${MINOR}.${PATCH}"
+          TODAY="$(date -u +%Y-%m-%d)"
+
+          # Update ## Version in JimJimGear.toc
+          sed -i -E "s/^## Version:.*/## Version: ${NEW_TAG}/" JimJimGear.toc
+
+          # Prepend changelog entry so release.yml extracts clean notes
+          python3 - "${NEW_TAG}" "${TODAY}" <<'PY'
+          import sys
+          from pathlib import Path
+
+          tag, today = sys.argv[1], sys.argv[2]
+          path = Path("CHANGELOG.md")
+          text = path.read_text(encoding="utf-8")
+          entry = (
+              f"## {tag} ({today})\n\n"
+              "- Automatically updated WoW Forever BiS lists (`BisData.lua`) from wowtbc.gg.\n\n"
+          )
+          if text.startswith("# Changelog\n\n"):
+              updated = "# Changelog\n\n" + entry + text[len("# Changelog\n\n"):]
+          else:
+              updated = "# Changelog\n\n" + entry + text
+          path.write_text(updated, encoding="utf-8")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BisData.lua JimJimGear.toc CHANGELOG.md
+          git commit -m "Update WoW Forever BiS lists (${NEW_TAG})"
+          git tag -a "${NEW_TAG}" -m "JimJimGear ${NEW_TAG}"
+          git push origin main
+          git push origin "${NEW_TAG}"
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "new_tag=${NEW_TAG}" >> "$GITHUB_OUTPUT"
+
+  publish-release:
+    needs: update-bis
+    if: needs.update-bis.outputs.changed == 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.update-bis.outputs.new_tag }}
+    secrets: inherit

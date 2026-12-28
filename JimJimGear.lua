@@ -3336,6 +3336,10 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 			ReasonsInTooltips = true,
 			AlwaysCompareGear = GetCVarBool("alwaysCompareItems"),
 			AlwaysShowScoreComparisons = true,
+			BiSInTooltips = true,
+			BiSOnlyMyClass = true,
+			BiSOnlyMySpec = false,
+			BiSShowTop10 = false,
 			AutoSellGreys = false,
 			SellGreysExclusions = "",
 			KeepKeeperTahultPetItems = false,
@@ -3550,6 +3554,7 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 			{
 				["option"] = "ScoreInTooltips",
 				["tab"] = L["Tooltips"],
+				["section"] = L["Scores & comparisons"],
 				["cliCommands"] = { "score", "tooltip", "tooltips" },
 				["cliTrue"] = { "show", "enable", "on", "start" },
 				["cliFalse"] = { "hide", "disable", "off", "stop" },
@@ -3561,6 +3566,7 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 			{
 				["option"] = "ReasonsInTooltips",
 				["tab"] = L["Tooltips"],
+				["section"] = L["Scores & comparisons"],
 				["cliCommands"] = { "reason", "reasons" },
 				["cliTrue"] = { "show", "enable", "on", "start" },
 				["cliFalse"] = { "hide", "disable", "off", "stop" },
@@ -3572,6 +3578,7 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 			{
 				["option"] = "AlwaysCompareGear",
 				["tab"] = L["Tooltips"],
+				["section"] = L["Scores & comparisons"],
 				["cliCommands"] = { "compare", "alwayscompare", "alwayscomparegear" },
 				["cliTrue"] = { "enable", "on", "start" },
 				["cliFalse"] = { "disable", "off", "stop" },
@@ -3584,6 +3591,7 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 			{
 				["option"] = "AlwaysShowScoreComparisons",
 				["tab"] = L["Tooltips"],
+				["section"] = L["Scores & comparisons"],
 				["cliCommands"] = { "scorecomparisons", "scorecomparisonsalways", "alwaysshowscorecomparisons" },
 				["cliTrue"] = { "enable", "on", "start" },
 				["cliFalse"] = { "disable", "off", "stop" },
@@ -3591,6 +3599,71 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 				["description"] = L["Always show score comparisons in the item tooltip, even when also showing the comparison tooltip.  If this is disabled, only the score for the current item will be shown in the tooltip."],
 				["toggleDescriptionTrue"] = L["Always show score comparisons in gear tooltips is now enabled."],
 				["toggleDescriptionFalse"] = L["Always show score comparisons in gear tooltips is now disabled."]
+			},
+			{
+				["option"] = "BiSInTooltips",
+				["tab"] = L["Tooltips"],
+				["section"] = L["BiS lists"],
+				["cliCommands"] = { "bis", "bislist", "bislists" },
+				["cliTrue"] = { "show", "enable", "on", "start" },
+				["cliFalse"] = { "hide", "disable", "off", "stop" },
+				["label"] = L["Show BiS ranks (Pre-Raid & Tier 1) in item tooltips"],
+				["description"] = L["Show WoW Forever Pre-Raid and Tier 1 Best-in-Slot rankings (from wowtbc.gg) in item tooltips."],
+				["toggleDescriptionTrue"] = L["Showing BiS ranks in item tooltips is now enabled."],
+				["toggleDescriptionFalse"] = L["Showing BiS ranks in item tooltips is now disabled."]
+			},
+			{
+				["option"] = "BiSOnlyMyClass",
+				["tab"] = L["Tooltips"],
+				["section"] = L["BiS lists"],
+				["cliCommands"] = { "bisclass" },
+				["cliTrue"] = { "enable", "on", "start" },
+				["cliFalse"] = { "disable", "off", "stop" },
+				["label"] = L["Only show BiS for my class"],
+				["description"] = L["Filter BiS tooltip lines to only show specs for your class.  Uncheck both class and spec filters to see BiS ranks for all classes."],
+				["toggleDescriptionTrue"] = L["BiS tooltips will now show only your class."],
+				["toggleDescriptionFalse"] = L["BiS class filter is now disabled."],
+				["togglePostHook"] = function()
+					if JimJimGearDB.BiSOnlyMyClass and JimJimGearDB.BiSOnlyMySpec then
+						JimJimGearDB.BiSOnlyMySpec = false
+						if _G["JimJimGearBiSOnlyMySpecCheckButton"] then
+							_G["JimJimGearBiSOnlyMySpecCheckButton"]:SetChecked(false)
+						end
+					end
+				end
+			},
+			{
+				["option"] = "BiSOnlyMySpec",
+				["tab"] = L["Tooltips"],
+				["section"] = L["BiS lists"],
+				["cliCommands"] = { "bisspec" },
+				["cliTrue"] = { "enable", "on", "start" },
+				["cliFalse"] = { "disable", "off", "stop" },
+				["label"] = L["Only show BiS for my spec"],
+				["description"] = L["Filter BiS tooltip lines to only show your detected (or overridden) specialization.  If no talent points are spent yet, all specs for your class are shown."],
+				["toggleDescriptionTrue"] = L["BiS tooltips will now show only your active spec."],
+				["toggleDescriptionFalse"] = L["BiS spec filter is now disabled."],
+				["togglePostHook"] = function()
+					if JimJimGearDB.BiSOnlyMySpec and JimJimGearDB.BiSOnlyMyClass then
+						JimJimGearDB.BiSOnlyMyClass = false
+						if _G["JimJimGearBiSOnlyMyClassCheckButton"] then
+							_G["JimJimGearBiSOnlyMyClassCheckButton"]:SetChecked(false)
+						end
+					end
+				end
+			},
+			{
+				["option"] = "BiSShowTop10",
+				["tab"] = L["Tooltips"],
+				["section"] = L["BiS lists"],
+				["cliCommands"] = { "bistop10" },
+				["cliTrue"] = { "enable", "on", "start" },
+				["cliFalse"] = { "disable", "off", "stop" },
+				["label"] = L["Show up to 10th BiS (instead of Top 5)"],
+				["description"] = L["Expand BiS tooltip tags from the Top 5 items per slot (BiS through 5th BiS) to the Top 10 items per slot (up to 10th BiS)."],
+				["toggleDescriptionTrue"] = L["BiS tooltips will now show up to 10th BiS per slot."],
+				["toggleDescriptionFalse"] = L["BiS tooltips will now show Top 5 BiS per slot."],
+				["togglePostHook"] = function() JimJimGearResetBiSCache() end
 			},
 			{
 				["option"] = "AutoSellGreys",
@@ -3721,6 +3794,7 @@ optionsMenu:SetScript("OnEvent", function (self, event, arg1, arg2, ...)
 			{
 				["option"] = "DebugInfoInTooltips",
 				["tab"] = L["Tooltips"],
+				["section"] = L["Debug"],
 				["cliCommands"] = { "debuginfo", "debuginfointooltips", "test", "testmode", "rolltestmode" },
 				["cliTrue"] = { "enable", "on", "start" },
 				["cliFalse"] = { "disable", "off", "stop" },
@@ -3923,6 +3997,8 @@ function JimJimGearPrintHelp()
 	JimJimGearPrint("JimJimGear:    '/jjg party [enable/on/start]/[disable/off/stop]': toggle automatic acceptance of party invitations", 0)
 	JimJimGearPrint("JimJimGear:    '/jjg tooltip [toggle/show/hide]': toggle showing score in item tooltips", 0)
 	JimJimGearPrint("JimJimGear:    '/jjg reasons [toggle/show/hide]': toggle showing won't-auto-equip reasons in item tooltips", 0)
+	JimJimGearPrint("JimJimGear:    '/jjg bis [toggle/show/hide]': toggle showing Pre-Raid & Tier 1 BiS ranks in item tooltips", 0)
+	JimJimGearPrint("JimJimGear:    '/jjg bisclass [on/off]' or '/jjg bisspec [on/off]' or '/jjg bistop10 [on/off]': filter BiS tooltip rows", 0)
 	JimJimGearPrint("JimJimGear:    '/jjg compare [enable/on/start]/[disable/off/stop]': toggle always comparing gear", 0)
 	JimJimGearPrint("JimJimGear:    '/jjg override [enable/on/start]/[disable/off/stop]': toggle specialization override", 0)
 	JimJimGearPrint("JimJimGear:    '/jjg overridespec [class]: [spec]': set override spec to \"[class]: [spec]\"",0)
@@ -6429,8 +6505,204 @@ function JimJimGearGetEquippedSlotFromItemGUID(guid)
 	end
 end
 
+-- WoW Forever BiS tooltip index and renderer (uses T.BisLists from BisData.lua)
+local bisIndexCache, bisIndexMaxRank, bisPhaseClassSpecCounts
+local BIS_PHASES = {
+	{ key = "preraid", label = "Pre-Raid" },
+	{ key = "t1",      label = "Tier 1" },
+}
+local BIS_RANK_LABELS = {
+	[1] = "BiS",
+	[2] = "2nd BiS",
+	[3] = "3rd BiS",
+	[4] = "4th BiS",
+	[5] = "5th BiS",
+	[6] = "6th BiS",
+	[7] = "7th BiS",
+	[8] = "8th BiS",
+	[9] = "9th BiS",
+	[10] = "10th BiS",
+}
+local BIS_RANK_COLORS = {
+	[1] = { r = 1.00, g = 0.50, b = 0.00 }, -- Legendary orange
+	[2] = { r = 0.64, g = 0.21, b = 0.93 }, -- Epic purple
+	[3] = { r = 0.00, g = 0.44, b = 0.87 }, -- Rare blue
+	[4] = { r = 0.12, g = 1.00, b = 0.00 }, -- Uncommon green
+	[5] = { r = 1.00, g = 1.00, b = 1.00 }, -- Common white
+}
+local BIS_RANK_FALLBACK_COLOR = { r = 0.62, g = 0.62, b = 0.62 } -- 6th-10th BiS grey
+
+-- Maps JimJimGear's class+spec names to the matching BiS list spec keys in T.BisLists
+local BIS_SPEC_MAP = {
+	DRUID = {
+		["Feral"] = { ["Feral DPS"] = true, ["Feral Tank"] = true },
+		["Feral Combat"] = { ["Feral DPS"] = true, ["Feral Tank"] = true },
+		["Guardian"] = { ["Feral Tank"] = true },
+	},
+	HUNTER = {
+		["Survival"] = { ["Survival"] = true, ["Survival Melee"] = true },
+	},
+	PALADIN = {
+		["Holy"] = { ["Holy"] = true, ["Shockadin"] = true },
+	},
+}
+
+function JimJimGearResetBiSCache()
+	bisIndexCache = nil
+	bisIndexMaxRank = nil
+	bisPhaseClassSpecCounts = nil
+end
+
+local function JimJimGearEnsureBiSCache()
+	if not T.BisLists then return false end
+	local maxRank = JimJimGearDB.BiSShowTop10 and 10 or 5
+	if bisIndexCache and (bisIndexMaxRank == maxRank) then
+		return true
+	end
+	bisIndexCache = {}
+	bisPhaseClassSpecCounts = {}
+	bisIndexMaxRank = maxRank
+	for _, phase in ipairs(BIS_PHASES) do
+		local phaseKey = phase.key
+		local phaseCache = {}
+		local classSpecCounts = {}
+		bisIndexCache[phaseKey] = phaseCache
+		bisPhaseClassSpecCounts[phaseKey] = classSpecCounts
+		for classToken, specs in pairs(T.BisLists) do
+			local specCount = 0
+			for specName, lists in pairs(specs) do
+				local slotTable = lists and lists[phaseKey]
+				if slotTable then
+					specCount = specCount + 1
+					for _, itemList in pairs(slotTable) do
+						local limit = math.min(maxRank, #itemList)
+						for rank = 1, limit do
+							local id = math.abs(itemList[rank])
+							local entries = phaseCache[id]
+							if not entries then
+								entries = {}
+								phaseCache[id] = entries
+							end
+							local existing
+							for _, entry in ipairs(entries) do
+								if entry.class == classToken and entry.spec == specName then
+									existing = entry
+									if rank < entry.rank then
+										entry.rank = rank
+									end
+									break
+								end
+							end
+							if not existing then
+								table.insert(entries, { class = classToken, spec = specName, rank = rank })
+							end
+						end
+					end
+				end
+			end
+			classSpecCounts[classToken] = specCount
+		end
+	end
+	return true
+end
+
+local function JimJimGearBuildBiSRows(rawEntries, phaseKey, playerClass, onlyClass, onlySpec, allowedSpecs)
+	if (not rawEntries) or (#rawEntries == 0) then return nil end
+	local rows = {}
+	if onlySpec or onlyClass then
+		for _, entry in ipairs(rawEntries) do
+			if entry.class == playerClass and ((not allowedSpecs) or allowedSpecs[entry.spec]) then
+				table.insert(rows, { class = entry.class, spec = entry.spec, rank = entry.rank })
+			end
+		end
+	else
+		-- Collapse any class where all specs list this item at the exact same rank into "<Class> - All specs"
+		local perClassCount, perClassSameRank = {}, {}
+		for _, entry in ipairs(rawEntries) do
+			local c = entry.class
+			perClassCount[c] = (perClassCount[c] or 0) + 1
+			if perClassSameRank[c] == nil then
+				perClassSameRank[c] = entry.rank
+			elseif perClassSameRank[c] ~= entry.rank then
+				perClassSameRank[c] = false
+			end
+		end
+		local classSpecCounts = bisPhaseClassSpecCounts and bisPhaseClassSpecCounts[phaseKey]
+		local collapsedDone = {}
+		for _, entry in ipairs(rawEntries) do
+			local c = entry.class
+			if perClassSameRank[c] and perClassCount[c] == (classSpecCounts and classSpecCounts[c]) and perClassCount[c] > 1 then
+				if not collapsedDone[c] then
+					collapsedDone[c] = true
+					table.insert(rows, { class = c, spec = nil, rank = entry.rank })
+				end
+			else
+				table.insert(rows, { class = c, spec = entry.spec, rank = entry.rank })
+			end
+		end
+	end
+
+	if #rows == 0 then return nil end
+
+	table.sort(rows, function(a, b)
+		local aMine = (a.class == playerClass)
+		local bMine = (b.class == playerClass)
+		if aMine ~= bMine then return aMine end
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		if a.class ~= b.class then return a.class < b.class end
+		return (a.spec or "") < (b.spec or "")
+	end)
+	return rows
+end
+
+function JimJimGearAddBiSToTooltip(tooltip, itemID)
+	if (not JimJimGearDB.BiSInTooltips) or (not itemID) then return end
+	if not JimJimGearEnsureBiSCache() then return end
+
+	local _, activeClass, activeSpec = JimJimGearGetClassAndSpec()
+	local playerClass = activeClass or UnitClassBase("player")
+	local onlySpec = JimJimGearDB.BiSOnlyMySpec == true
+	local onlyClass = JimJimGearDB.BiSOnlyMyClass == true
+
+	local allowedSpecs
+	if onlySpec and activeSpec and activeSpec ~= "None" then
+		allowedSpecs = (BIS_SPEC_MAP[playerClass] and BIS_SPEC_MAP[playerClass][activeSpec]) or { [activeSpec] = true }
+	end
+
+	local sections = {}
+	for _, phase in ipairs(BIS_PHASES) do
+		local phaseCache = bisIndexCache[phase.key]
+		local rawEntries = phaseCache and phaseCache[itemID]
+		local rows = JimJimGearBuildBiSRows(rawEntries, phase.key, playerClass, onlyClass, onlySpec, allowedSpecs)
+		if rows then
+			table.insert(sections, { label = phase.label, rows = rows })
+		end
+	end
+
+	if #sections == 0 then return end
+
+	local classColors = (type(CUSTOM_CLASS_COLORS) == "table" and CUSTOM_CLASS_COLORS) or (type(RAID_CLASS_COLORS) == "table" and RAID_CLASS_COLORS) or {}
+	tooltip:AddLine(" ")
+	for _, section in ipairs(sections) do
+		tooltip:AddLine("JimJimGear BiS  •  "..section.label, 1, 0.82, 0)
+		for _, row in ipairs(section.rows) do
+			local className = (JimJimGearClassList and JimJimGearClassList[row.class]) or row.class
+			local leftText = row.spec and (row.spec.." "..className) or (className.." - All specs")
+			local rankText = BIS_RANK_LABELS[row.rank] or (tostring(row.rank).."th BiS")
+			local cc = classColors[row.class]
+			local rc = BIS_RANK_COLORS[row.rank] or BIS_RANK_FALLBACK_COLOR
+			tooltip:AddDoubleLine(
+				leftText,
+				rankText,
+				cc and cc.r or 1, cc and cc.g or 1, cc and cc.b or 1,
+				rc.r, rc.g, rc.b
+			)
+		end
+	end
+end
+
 function JimJimGearTooltipHook(tooltip, tooltipData)
-	if (not JimJimGearDB.ScoreInTooltips) then return end
+	if (not JimJimGearDB.ScoreInTooltips) and (not JimJimGearDB.BiSInTooltips) and (not JimJimGearDB.DebugInfoInTooltips) then return end
 	local tooltipName = tooltip:GetName()
 	if (not (
 		tooltipName=="GameTooltip"
@@ -6486,7 +6758,7 @@ function JimJimGearTooltipHook(tooltip, tooltipData)
 	local scoreWithBestSet
 	local bestSet
 	local scoreColor = HIGHLIGHT_FONT_COLOR
-	if info.shouldShowScoreInTooltip then
+	if JimJimGearDB.ScoreInTooltips and info.shouldShowScoreInTooltip then
 		local shouldShowBestSet = ((info.is1hWeaponOrOffHand
 		or (info.numValidGearSlots and info.numValidGearSlots > 1))
 		and (not isAComparisonTooltip))
@@ -6539,6 +6811,9 @@ function JimJimGearTooltipHook(tooltip, tooltipData)
 				end
 			end
 		end
+	end
+	if JimJimGearDB.BiSInTooltips and info.id and (tooltipName == "GameTooltip" or tooltipName == "ItemRefTooltip" or tooltipName == "AtlasLootTooltip") then
+		JimJimGearAddBiSToTooltip(tooltip, info.id)
 	end
 	if (JimJimGearDB.DebugInfoInTooltips == true) then
 		tooltip:AddDoubleLine(

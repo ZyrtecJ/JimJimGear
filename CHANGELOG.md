@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.1.0 (2026-12-28)
+
+- **Pre-Raid & Tier 1 BiS Tooltip Rankings (`BisData.lua`)**: Added WoW Forever **Pre-Raid** and **Tier 1** Best-in-Slot rankings (all 9 classes, 30 specs, sourced live from `wowtbc.gg/warcraftforever/bis-list`) directly to item tooltips (`GameTooltip`, `ItemRefTooltip`, and `AtlasLootTooltip`), color-coded by class and rank (`BiS` orange, `2nd BiS` purple, `3rd BiS` blue, `4th BiS` green, `5th BiS` white, `6th–10th BiS` grey).
+- **BiS Filtering Options (`/jjg` → Tooltips → BiS lists)**:
+  - **Show BiS ranks (Pre-Raid & Tier 1) in item tooltips** (ON by default; `/jjg bis [show|hide]`)
+  - **Only show BiS for my class** (ON by default so other classes' stat-sticks don't clutter your tooltips; `/jjg bisclass [on|off]`)
+  - **Only show BiS for my spec** (uses your detected 3-tree spec or Override spec; `/jjg bisspec [on|off]`)
+  - **Show up to 10th BiS (instead of Top 5)** (optional deeper alternatives per slot; `/jjg bistop10 [on|off]`)
+  - Unchecking both class and spec filters displays all classes (sorted with your class first, collapsing classes whose specs share the same rank into `<Class> - All specs`).
+- **Automated Weekly BiS Sync**: Added a scheduled GitHub Actions workflow (`Update WoW Forever BiS Lists`, every Monday at 12:00 UTC + manual trigger) that checks `wowtbc.gg` for BiS list updates and automatically publishes a new patch release (`.zip` + Discord update) whenever any rankings change.
+
 ## v1.0.1 (2026-12-09)
 
 - **Safe Comparison-First Defaults**: Turned **OFF** all non-comparison automation by default (`Automatically equip gear`, `Automatically roll on greens and BoP blues`, `Roll on non-gear loot`, `Automatically confirm soul-binding`, `Lock specified gear slots`, and all quest/vendor/party automation).

@@ -3,7 +3,7 @@
 ## Title: JimJimGear
 ## Notes: Smart gear upgrade evaluation, PvE/PvP stat weights, automatic equipping, and loot/vendor helpers for World of Warcraft: Forever
 ## Author: JimJim
-## Version: v1.0.1
+## Version: v1.1.0
 ## Category: Equipment
 ## X-Category: Inventory & Gear
 ## X-Flavor: Forever
@@ -15,4 +15,5 @@ TaintLess.xml
 localization.core.lua
 localization.ru.lua
 localization.de.lua
+BisData.lua
 JimJimGear.lua

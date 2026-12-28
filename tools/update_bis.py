@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Fetch WoW Forever BiS lists from wowtbc.gg and generate BisData.lua."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+BASE_URL = "https://wowtbc.gg"
+INDEX_URL = f"{BASE_URL}/warcraftforever/bis-list/"
+USER_AGENT = "JimJimGear-BiS-Updater/1.0 (+https://github.com/ZyrtecJ/JimJimGear)"
+
+# Canonical spec display names for slugs whose title-casing needs special handling
+SPEC_NAME_OVERRIDES = {
+    "feral-dps": "Feral DPS",
+    "feral-tank": "Feral Tank",
+    "beast-mastery": "Beast Mastery",
+    "survival-melee": "Survival Melee",
+}
+
+DEFAULT_SLUGS = [
+    "affliction-warlock",
+    "arcane-mage",
+    "arms-warrior",
+    "assassination-rogue",
+    "balance-druid",
+    "beast-mastery-hunter",
+    "combat-rogue",
+    "demonology-warlock",
+    "destruction-warlock",
+    "discipline-priest",
+    "elemental-shaman",
+    "enhancement-shaman",
+    "feral-dps-druid",
+    "feral-tank-druid",
+    "fire-mage",
+    "frost-mage",
+    "fury-warrior",
+    "holy-paladin",
+    "holy-priest",
+    "marksmanship-hunter",
+    "protection-paladin",
+    "protection-warrior",
+    "restoration-druid",
+    "restoration-shaman",
+    "retribution-paladin",
+    "shadow-priest",
+    "shockadin-paladin",
+    "subtlety-rogue",
+    "survival-hunter",
+    "survival-melee-hunter",
+]
+
+PHASE_MAP = [
+    ("pre-raid", "preraid"),
+    ("t1", "t1"),
+]
+
+
+def fetch_text(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8")
+
+
+def discover_slugs() -> list[str]:
+    slugs = set(DEFAULT_SLUGS)
+    try:
+        html = fetch_text(INDEX_URL)
+        found = re.findall(r"/warcraftforever/bis-list/([a-z0-9-]+)/", html)
+        slugs.update(found)
+    except Exception as exc:
+        print(f"Warning: could not scrape index page ({exc}); using default slug list.", file=sys.stderr)
+    return sorted(slugs)
+
+
+def format_spec_name(raw_spec: str) -> str:
+    key = raw_spec.strip().lower().replace(" ", "-")
+    if key in SPEC_NAME_OVERRIDES:
+        return SPEC_NAME_OVERRIDES[key]
+    return " ".join(part.capitalize() for part in key.split("-") if part)
+
+
+def normalize_slot(slot: str) -> str:
+    return re.sub(r"\s+", "", slot.strip().lower())
+
+
+def extract_phase_slots(phase_obj: dict) -> dict[str, list[int]]:
+    gear = phase_obj.get("gear") if isinstance(phase_obj, dict) else None
+    if not isinstance(gear, dict):
+        return {}
+    out: dict[str, list[int]] = {}
+    for raw_slot, items in gear.items():
+        if not isinstance(items, list):
+            continue
+        ids: list[int] = []
+        seen: set[int] = set()
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            item_id = item.get("id")
+            if not isinstance(item_id, int) or item_id <= 0:
+                continue
+            if item_id in seen:
+                continue
+            seen.add(item_id)
+            is_alt = item.get("alternative", True)
+            ids.append(item_id if is_alt else -item_id)
+        if ids:
+            out[normalize_slot(raw_slot)] = ids
+    return out
+
+
+def build_bis_data() -> dict[str, dict[str, dict[str, dict[str, list[int]]]]]:
+    slugs = discover_slugs()
+    data: dict[str, dict[str, dict[str, dict[str, list[int]]]]] = {}
+    fetched = 0
+
+    for slug in slugs:
+        url = f"{BASE_URL}/page-data/warcraftforever/bis-list/{slug}/page-data.json"
+        try:
+            payload = json.loads(fetch_text(url))
+        except Exception as exc:
+            print(f"Warning: failed to fetch {slug} ({exc})", file=sys.stderr)
+            continue
+
+        bis_list = (payload.get("result") or {}).get("pageContext", {}).get("bisList")
+        if not isinstance(bis_list, dict):
+            continue
+
+        cls = str(bis_list.get("class") or "").strip().upper()
+        raw_spec = str(bis_list.get("spec") or "").strip()
+        if not cls or not raw_spec:
+            continue
+
+        spec_name = format_spec_name(raw_spec)
+        phases: dict[str, dict[str, list[int]]] = {}
+        for src_key, dst_key in PHASE_MAP:
+            slots = extract_phase_slots(bis_list.get(src_key))
+            if slots:
+                phases[dst_key] = slots
+
+        if phases:
+            data.setdefault(cls, {})[spec_name] = phases
+            fetched += 1
+
+    if fetched < 25:
+        raise RuntimeError(f"Only fetched {fetched} specs from wowtbc.gg (expected >= 25); aborting update.")
+
+    return data
+
+
+def render_lua(data: dict[str, dict[str, dict[str, dict[str, list[int]]]]]) -> str:
+    lines = [
+        "---@type JimJimGearAddon",
+        "local _, T = ...",
+        "",
+        "-- WoW Forever BiS item ID lists per class, spec, phase, and slot.",
+        "-- Source: https://wowtbc.gg/warcraftforever/bis-list (auto-generated by tools/update_bis.py)",
+        "-- Format: T.BisLists[class][spec][phase][slot] = { itemIDs in rank order }",
+        "-- (Negative IDs mark the primary BiS pick; math.abs(id) gives the item ID.)",
+        "T.BisLists = {",
+    ]
+
+    for cls in sorted(data.keys()):
+        lines.append(f"  {cls} = {{")
+        for spec_name in sorted(data[cls].keys()):
+            lines.append(f'    ["{spec_name}"] = {{')
+            for _, phase_key in PHASE_MAP:
+                slots = data[cls][spec_name].get(phase_key)
+                if not slots:
+                    continue
+                slot_parts = []
+                for slot_key in sorted(slots.keys()):
+                    id_str = ",".join(str(x) for x in slots[slot_key])
+                    slot_parts.append(f"{slot_key} = {{{id_str}}}")
+                lines.append(f"      {phase_key} = {{ {', '.join(slot_parts)} }},")
+            lines.append("    },")
+        lines.append("  },")
+
+    lines.append("}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> int:
+    repo_root = Path(__file__).resolve().parent.parent
+    out_path = repo_root / "BisData.lua"
+    data = build_bis_data()
+    lua_content = render_lua(data)
+    out_path.write_text(lua_content, encoding="utf-8", newline="\n")
+    spec_total = sum(len(specs) for specs in data.values())
+    print(f"Wrote {out_path} ({len(data)} classes, {spec_total} specs, {len(lua_content)} bytes).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

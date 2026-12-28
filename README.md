@@ -25,6 +25,11 @@ A smart gear upgrade evaluation, automatic equipping, loot-rolling, and vendor q
   - Ignores other players' loot and roll chatter in `CHAT_MSG_LOOT` instead of scanning bags on every party/raid loot message.
   - Normalizes `%` and Rating tooltip lines onto the same scale.
 
+- **Pre-Raid & Tier 1 BiS Tooltip Rankings (Auto-Updated Weekly)**
+  - Shows WoW Forever **Pre-Raid** and **Tier 1** Best-in-Slot ranks (`BiS` through `5th BiS`, or up to `10th BiS`) directly on item tooltips, chat links, and AtlasLoot—color-coded by class and rank.
+  - Defaults to **Only show BiS for my class** (`ON`) so other classes' stat-sticks don't clutter your tooltips, with options in `/jjg` → **Tooltips → BiS lists** to narrow to **Only show BiS for my spec** (integrates with 3-tree detection and Override spec) or uncheck both to view all classes.
+  - A scheduled GitHub Actions workflow checks `wowtbc.gg` every Monday and automatically cuts a new release whenever WoW Forever BiS rankings change.
+
 - **Comparison-First Safe Defaults (Automation Opt-In)**
   - Out of the box, **only** gear comparison tooltips (`Show score`, `Show won't-equip reasons`, `Always show score comparisons`) and chat upgrade / loot-roll suggestions are enabled.
   - All automation—auto-equip, auto-rolling, auto-confirm soul-binding, grey selling, repairing, quest automation, and party invites—starts **OFF** and can be enabled individually in `/jjg`.
@@ -32,7 +37,7 @@ A smart gear upgrade evaluation, automatic equipping, loot-rolling, and vendor q
 
 ## Installation
 
-1. Download the latest `JimJimGear-v1.0.1.zip` from the [Releases](https://github.com/ZyrtecJ/JimJimGear/releases) page (or install via WoWUp using this repository URL).
+1. Download the latest `JimJimGear-v1.1.0.zip` from the [Releases](https://github.com/ZyrtecJ/JimJimGear/releases) page (or install via WoWUp using this repository URL).
 2. Extract the **`JimJimGear`** folder into your WoW Forever AddOns directory:
    ```text
    <World of Warcraft>\_forever_\Interface\AddOns\JimJimGear\
@@ -54,11 +59,13 @@ A smart gear upgrade evaluation, automatic equipping, loot-rolling, and vendor q
 | `/jjg roll [on\|off]` / `/jjg neverneed [on\|off]` | Configure automatic group loot rolling |
 | `/jjg bind [on\|off]` | Toggle automatic soul-binding confirmation |
 | `/jjg tooltip [show\|hide]` / `/jjg reasons [show\|hide]` | Toggle score and won't-equip reasons in item tooltips |
+| `/jjg bis [show\|hide]` / `/jjg bisclass` / `/jjg bisspec` / `/jjg bistop10` | Toggle and filter Pre-Raid & Tier 1 BiS tooltip rankings |
 | `/jjg sell [on\|off]` / `/jjg repair [on\|off]` | Toggle automatic grey selling and repairing |
 | `/jjg verbosity [0\|1\|2\|3]` | Set chat verbosity (`0` errors, `1` info, `2` details, `3` debug) |
 
 ## Credits & Licensing
 
 - Derived from **AutoGear** (originally authored by *Synthetikaryote* and *BujuArena*), heavily reworked and rebalanced for **World of Warcraft: Forever** as **JimJimGear** by *JimJim*.
+- WoW Forever Pre-Raid & Tier 1 BiS item rankings sourced from [wowtbc.gg/warcraftforever/bis-list](https://wowtbc.gg/warcraftforever/bis-list).
 - Includes **TaintLess** by *foxlit* (Townlong Yak).
 - Licensed under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International** (see [LICENSE.md](LICENSE.md)).

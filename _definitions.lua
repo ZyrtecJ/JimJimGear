@@ -1,5 +1,6 @@
 ---@class JimJimGearAddon
 ---@field public Localization table<string, string> Table used for localization.
+---@field public BisLists table<string, table> WoW Forever Pre-Raid BiS item ID lists.
 
 ---Returns info for an item
 ---@param itemId string|number
